@@ -19,7 +19,7 @@
   <ul>
     <li>라이브 방송 채팅에 쓴 글과 그때 보이는 닉네임(채널 이름).</li>
     <li>우리 채널 영상에 달린 댓글과 그 닉네임.</li>
-    <li>우리 채널 영상의 조회수·좋아요 수 같은 공개 통계.</li>
+    <li>우리 채널 영상의 통계(조회수·좋아요·시청 시간 같은 영상별 합계 숫자). 시청자 한 사람 한 사람을 알아볼 수 있는 정보는 받지 않습니다.</li>
     <li>이 밖의 정보(이메일, 구독 목록, 시청 기록 등)는 받지 않습니다.</li>
   </ul>
 
@@ -27,6 +27,7 @@
   <ul>
     <li>방송 중 채팅을 읽고 글로 대답하기 위해 씁니다.</li>
     <li>우리 채널 영상의 댓글에 답글을 달고, 우리 채널의 방송·영상·재생목록·자막을 관리하는 데 씁니다.</li>
+    <li>채널 통계는 어떤 콘텐츠를 더 만들지 정하는 데만 씁니다.</li>
     <li>대답 글을 만들 때 채팅 글이 AI 언어 모델 서비스로 보내질 수 있습니다. 대답을 만든 뒤 그 서비스에 기록을 남기지 않게 설정해 둡니다.</li>
     <li>다시 온 시청자를 알아보도록 닉네임과 짧은 대화 메모를 방송 컴퓨터 안에 둘 수 있습니다.</li>
     <li>광고, 판매, 다른 사람에게 넘기기에는 쓰지 않습니다.</li>
@@ -34,7 +35,7 @@
 
   <h2>3. 구글(유튜브) 정보 사용</h2>
   <ul>
-    <li>이 프로그램은 YouTube API 서비스를 씁니다. 사용하는 권한은 우리 채널의 유튜브 계정 관리(youtube.force-ssl) 하나이며, 우리 채널 계정으로만 로그인합니다.</li>
+    <li>이 프로그램은 YouTube API 서비스를 씁니다. 사용하는 권한은 두 가지입니다: ①우리 채널의 유튜브 계정 관리(youtube.force-ssl: 라이브 채팅 읽기·쓰기, 댓글 답글, 영상 관리) ②우리 채널의 영상 통계 읽기(yt-analytics.readonly: 영상별 합계 숫자만). 우리 채널 계정으로만 로그인합니다.</li>
     <li>구글 API 에서 받은 정보는 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> 의 Limited Use 요건을 지킵니다: 위 2번 목적에만 쓰고, 사람이 읽지 않으며(안전·법적 필요 제외), 넘기거나 팔지 않고, 광고에 쓰지 않습니다.</li>
     <li><a href="https://www.youtube.com/t/terms">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy">구글 개인정보처리방침</a></li>
   </ul>
@@ -69,7 +70,7 @@
   <ul>
     <li>Messages you write in live chat and the display name shown with them.</li>
     <li>Comments on our own channel’s videos and the display name shown with them.</li>
-    <li>Public statistics of our own videos, such as view and like counts.</li>
+    <li>Statistics of our own videos (aggregate numbers per video, such as views, likes and watch time). These do not identify individual viewers.</li>
     <li>We do not receive your email, subscriptions, watch history, or any other account data.</li>
   </ul>
 
@@ -77,6 +78,7 @@
   <ul>
     <li>To read live chat during a broadcast and reply in text.</li>
     <li>To reply to comments on our videos and to manage our own channel’s broadcasts, videos, playlists and captions.</li>
+    <li>Channel statistics are used only to decide what content to make next.</li>
     <li>To write a reply, a chat message may be sent to an AI language model service, configured not to keep a record of it.</li>
     <li>To recognise returning viewers, a display name and a short conversation note may be kept on the broadcast computer.</li>
     <li>We never use it for advertising, sell it, or share it with others.</li>
@@ -84,7 +86,7 @@
 
   <h2>3. Google (YouTube) data</h2>
   <ul>
-    <li>This program uses YouTube API Services with one permission, managing our YouTube account (youtube.force-ssl), and signs in only with our own channel account.</li>
+    <li>This program uses YouTube API Services with two permissions: (1) managing our YouTube account (youtube.force-ssl: reading and posting live chat, replying to comments, managing our videos) and (2) reading our own channel's video statistics (yt-analytics.readonly: aggregate numbers per video only). It signs in only with our own channel account.</li>
     <li>Use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements: used only for the purposes in section 2, not read by humans (except for safety or legal reasons), not transferred or sold, and not used for advertising.</li>
     <li><a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></li>
   </ul>
