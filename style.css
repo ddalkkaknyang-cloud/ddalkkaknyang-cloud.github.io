@@ -18,3 +18,6 @@ footer{text-align:center;color:var(--soft);font-size:.9rem;margin-top:40px}
 .doc ul{padding-left:1.2em}
 .lang{color:var(--soft);font-size:.9rem}
 hr{border:0;border-top:1px solid #3a4066;margin:40px 0}
+.village{display:block;position:relative;border-radius:14px;overflow:hidden;margin:16px 0;text-decoration:none}
+.village img{width:100%;display:block}
+.village span{position:absolute;left:0;right:0;bottom:0;padding:14px;background:linear-gradient(transparent,#1c2036ee);color:var(--ink);font-weight:700;text-align:center}
