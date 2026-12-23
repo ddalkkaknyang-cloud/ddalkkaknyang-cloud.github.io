@@ -175,7 +175,7 @@ const LIVE_CHECK = false;
 //   그 안에서 짧게 누른 곳은 "폴더이름:무엇" 메시지로 옴 (지금 = golmok:lab → 인사 창).
 const DISTRICTS = [
   { id: "골목", name: "연구소 골목", at: [770, 560], spin: "village/golmok/", sub: "옆으로 밀면 골목이 빙글 돌아요" },
-  { id: "큰나무", name: "도토의 큰 나무", at: [790, 860], video: "village/동네/큰나무.mp4", poster: "village/동네/큰나무.jpg",
+  { id: "큰나무", name: "도토의 큰 나무", at: [790, 860], spin: "village/oak/", hit: "큰 나무를 톡 누르면 이야기가 열려요", video: "village/동네/큰나무.mp4", poster: "village/동네/큰나무.jpg",
     sub: "도토리를 묻었는데… 어디였더라?", story: { label: "도토 동화 쇼츠 보기", url: "https://www.youtube.com/shorts/sYDI_arxa48" } },
   { id: "바닷가", name: "바닷가 졸린 등대", at: [1660, 1010], video: "village/동네/바닷가.mp4", poster: "village/동네/바닷가.jpg",
     sub: "오늘도 반쯤 감긴 눈", story: { label: "등대 동화 쇼츠 보기", url: "https://www.youtube.com/shorts/-3mk0p12rU4" } },
@@ -215,6 +215,12 @@ function clickLab() {
     <a class="btn yt" href="${LINK.youtube}" target="_blank" rel="noopener">유튜브 · 심야 라디오</a>
     <a class="btn chzzk" href="${LINK.chzzk}" target="_blank" rel="noopener">치지직 · 게임 방송</a>`), 350);
 }
+// 돌려 보는 동네에서 그 장소를 톡 누르면: 짧은 영상(누를 때만 불러옴) + 공개된 이야기 버튼
+function openHit(d) {
+  openSheet(`<h2>${d.name}</h2>
+    ${d.video ? `<video src="${d.video}" poster="${d.poster || ""}" autoplay muted playsinline controls style="width:100%;max-height:48dvh;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#2a2440"></video>` : ""}
+    ${d.story && d.story.url ? `<a class="btn yt" href="${d.story.url}" target="_blank" rel="noopener">${d.story.label}</a>` : ""}`);
+}
 function clickPeek(pl) {
   const pk = pl.peek;
   openSheet(`<h2>${pl.name}</h2>
@@ -224,12 +230,15 @@ function clickPeek(pl) {
 
 // ── 화면 바꾸기 (주소 # 로 → 폰 뒤로 가기도 됨) ──
 const dv = $("dv"), spin = $("spin");
-function stopAll() { dv.pause(); if (spin.contentWindow) spin.contentWindow.postMessage("golmok:stop", "*"); }
+function tell(m) { if (spin.contentWindow) { spin.contentWindow.postMessage("golmok:" + m, "*"); spin.contentWindow.postMessage("spin:" + m, "*"); } }
+function stopAll() { dv.pause(); tell("stop"); }
+let cur = null;   // 지금 보고 있는 동네
 // 돌려 보는 동네: 받는 동안은 첫 장 그림이 먼저 보이고, 첫 화면이 그려지면 살짝 바뀜
 addEventListener("message", e => {
   if (e.source !== spin.contentWindow || typeof e.data !== "string") return;
   if (e.data.endsWith(":ready")) spin.classList.add("ready");
   if (e.data === "golmok:lab") clickLab();
+  if (e.data === "spin:hit" && cur) openHit(cur);
 });
 let pendingStory = false;   // 이야기 버튼은 영상이 끝난 뒤에 (화면 안 가리게)
 dv.addEventListener("ended", () => { $("replay").classList.add("show"); if (pendingStory) $("dist-story").classList.add("has"); });
@@ -247,14 +256,14 @@ function show() {
     requestAnimationFrame(centerTown);
     return;
   }
-  $("title").textContent = d.name; $("sub").textContent = d.sub || "";
+  cur = d; $("title").textContent = d.name; $("sub").textContent = d.sub || "";
   if (d.spin) {
     document.body.classList.remove("v-town","v-dist"); document.body.classList.add("v-alley");
-    $("hint").textContent = "옆으로 밀면 돌고, 연구소를 톡 누르면 인사해요";
+    $("hint").textContent = d.hit ? "옆으로 밀면 돌고, " + d.hit : "옆으로 밀면 돌고, 연구소를 톡 누르면 인사해요";
     if (spin.dataset.src !== d.spin) {   // 처음 들어올 때만 불러옴
       spin.classList.remove("ready"); spin.dataset.src = d.spin;
       $("spin-still").src = d.spin + "bg/000.webp"; spin.src = d.spin;
-    } else spin.contentWindow.postMessage("golmok:start", "*");
+    } else tell("start");
   } else {
     document.body.classList.remove("v-town","v-alley"); document.body.classList.add("v-dist");
     $("hint").textContent = "";
