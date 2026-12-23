@@ -44,7 +44,11 @@ body.v-town #about { display: block; }
 body.nolabel .spot span { opacity: 0; }   /* 이름표만 숨김, 누르는 자리는 그대로 */
 main { flex: 1; min-height: 0; position: relative; }
 .view { position: absolute; inset: 0; display: none; }
-body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
+body.v-town #town, body.v-alley #alley, body.v-dist #dist, body.v-turn #turn { display: flex; }
+#turn { justify-content: center; align-items: center; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+#turn canvas { display: block; width: min(100%, calc((100dvh - 130px) * 720 / 900)); height: auto; box-shadow: 0 0 30px #0008; }
+#turnbtn { position: absolute; right: 10px; bottom: 10px; font: inherit; font-size: 13px; font-weight: bold; background: #fff6e6; color: #3a2a2a;
+  border: 0; border-radius: 18px; padding: 8px 12px; cursor: pointer; box-shadow: 0 2px 8px #0006; }
 #hint { flex: none; padding: 8px 14px 4px; text-align: center; font-size: clamp(12px, 3.6vw, 15px); min-height: 40px; }
 
 /* ── 전경: 옆으로 밀어 봄 ── */
@@ -107,7 +111,11 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
     <video id="intro" muted playsinline preload="none"></video>
     <svg viewBox="0 0 1080 1350"><g id="hits"></g></svg>
     <div id="zzz">딸깍!</div>
+    <button id="turnbtn">↻ 연구소 돌려 보기</button>
   </div></section>
+
+  <!-- 3단계: 연구소 돌려 보기 (그림 60장, 들어올 때만 불러옴) -->
+  <section id="turn" class="view" role="slider" aria-label="연구소 돌려 보기" tabindex="0"><canvas id="tc" width="720" height="900"></canvas></section>
 
   <!-- 2단계: 다른 동네 (짧은 영상 한 편) -->
   <section id="dist" class="view"><div class="stage">
@@ -249,14 +257,53 @@ intro.addEventListener("ended", toLoop); intro.addEventListener("error", toLoop)
 let pendingStory = false;   // 이야기 버튼은 영상이 끝난 뒤에 (화면 안 가리게)
 dv.addEventListener("ended", () => { $("replay").classList.add("show"); if (pendingStory) $("dist-story").classList.add("has"); });
 $("replay").onclick = () => { $("replay").classList.remove("show"); $("dist-story").classList.remove("has"); dv.currentTime = 0; dv.play(); };
-$("back").onclick = () => { location.hash = ""; };
+$("back").onclick = () => { location.hash = document.body.classList.contains("v-turn") ? "골목" : ""; };
+$("turnbtn").onclick = () => { location.hash = "연구소"; };
+
+// ── 연구소 돌려 보기: 옆으로 밀기 = 돌리기, 짧게 누르기 = 인사 창 (3D 스레드 시험 화면을 가져옴) ──
+const TURN = (() => {
+  const N = 60, src = i => `village/turn/${String(i).padStart(3, "0")}.webp`;
+  const stage = $("turn"), ctx = $("tc").getContext("2d");
+  const FADE = new Set([1, 9, 16, 29, 32, 33, 38, 49]);   // 앞집이 흐려지는 중인 장: 여기서 멈추지 않고 한 장 더
+  const im = []; let pos = 0, vel = 0, down = null, moved = 0, started = false, on = false, raf = 0;
+  const flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
+  const near = i => { for (let k = 0; k < N / 2; k++) for (const j of [i + k, i - k]) { const q = im[(j % N + N) % N]; if (q && q.ok) return q; } };
+  function draw(t) {
+    const i = ((Math.round(pos) % N) + N) % N, q = near(i); if (!q) return;
+    ctx.drawImage(q, 0, 0, 720, 900); ctx.fillStyle = "rgba(244,240,252,.88)";
+    for (const [a, b, c, z] of flakes) { const x = (a * 720 + 12 * Math.sin(t * 1.3 + c * 9) + 720) % 720, y = (b * 900 + t * (38 + 46 * z)) % 900;
+      ctx.beginPath(); ctx.arc(x, y, 1 + 2 * z, 0, 7); ctx.fill(); }
+  }
+  function tick(ms) {
+    if (down === null) { pos += vel; vel *= .91;
+      if (Math.abs(vel) < .02 && vel) { const i = ((Math.round(pos) % N) + N) % N; if (FADE.has(i)) pos += vel < 0 ? -1 : 1; vel = 0; } }
+    draw(ms / 1000); if (on) raf = requestAnimationFrame(tick);
+  }
+  const add = i => new Promise(r => { const q = new Image; q.onload = () => { q.ok = true; r(); }; q.onerror = () => r(); q.src = src(i); im[i] = q; });
+  const order = [0]; for (const st of [8, 4, 2, 1]) for (let i = 0; i < N; i += st) if (!order.includes(i)) order.push(i);
+  async function load() { if (started) return; started = true; await add(0); const rest = order.slice(1);
+    await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (rest.length) await add(rest.shift()); })); }
+  const step = () => N / (stage.clientWidth * 1.15);
+  stage.addEventListener("pointerdown", e => { down = e.clientX; moved = 0; vel = 0; try { stage.setPointerCapture(e.pointerId); } catch (x) {} });
+  stage.addEventListener("pointermove", e => { if (down === null) return; const d = (e.clientX - down) * step(); moved += Math.abs(e.clientX - down); down = e.clientX; pos -= d; vel = vel * .6 - d * .4; });
+  stage.addEventListener("pointerup", e => { down = null; if (moved < 8) { vel = 0; clickLab(); } else if (!vel) vel = .021; });
+  stage.addEventListener("pointercancel", () => { down = null; });
+  stage.addEventListener("keydown", e => { const k = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (k) { pos = Math.round(pos) + k; e.preventDefault(); } });
+  return { start() { on = true; load(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, stop() { on = false; cancelAnimationFrame(raf); } };
+})();
 
 function show() {
-  closeSheet(); stopAll();
+  closeSheet(); stopAll(); TURN.stop(); $("back").textContent = "← 마을";
+  if (decodeURIComponent(location.hash.slice(1)) === "연구소") {
+    document.body.classList.remove("v-town", "v-alley", "v-dist"); document.body.classList.add("v-turn");
+    $("title").textContent = "딸깍냥이 연구소"; $("sub").textContent = "옆으로 밀면 빙글 돌아요";
+    $("hint").textContent = "옆으로 밀면 돌고, 누르면 인사해요";
+    $("back").textContent = "← 골목"; TURN.start(); return;
+  }
   const d = DISTRICTS.find(x => x.id === decodeURIComponent(location.hash.slice(1)));
   const story = $("dist-story"); story.classList.remove("has");
   if (!d) {
-    document.body.classList.remove("v-alley","v-dist"); document.body.classList.add("v-town");
+    document.body.classList.remove("v-alley","v-dist","v-turn"); document.body.classList.add("v-town");
     $("title").textContent = "딸깍냥이 마을"; $("sub").textContent = "AI 고양이가 사는 겨울 마을";
     setHint();
     requestAnimationFrame(centerTown);
@@ -264,12 +311,12 @@ function show() {
   }
   $("title").textContent = d.name; $("sub").textContent = d.sub || "";
   if (d.alley) {
-    document.body.classList.remove("v-town","v-dist"); document.body.classList.add("v-alley");
+    document.body.classList.remove("v-town","v-dist","v-turn"); document.body.classList.add("v-alley");
     $("hint").textContent = "불 켜진 연구소를 눌러 보세요";
     if (introDone) loopV.play().catch(() => {});
     else { intro.src = "village/인트로.mp4"; loopV.src = "village/골목_반복.mp4"; loopV.preload = "auto"; intro.play().catch(toLoop); }
   } else {
-    document.body.classList.remove("v-town","v-alley"); document.body.classList.add("v-dist");
+    document.body.classList.remove("v-town","v-alley","v-turn"); document.body.classList.add("v-dist");
     $("hint").textContent = "";
     $("replay").classList.remove("show");
     if (dv.getAttribute("src") !== d.video) { dv.poster = d.poster; dv.src = d.video; }
