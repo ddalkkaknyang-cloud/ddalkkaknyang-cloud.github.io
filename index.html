@@ -44,11 +44,11 @@ body.v-town #about { display: block; }
 body.nolabel .spot span { opacity: 0; }   /* 이름표만 숨김, 누르는 자리는 그대로 */
 main { flex: 1; min-height: 0; position: relative; }
 .view { position: absolute; inset: 0; display: none; }
-body.v-town #town, body.v-alley #alley, body.v-dist #dist, body.v-turn #turn { display: flex; }
-#turn { justify-content: center; align-items: center; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
-#turn canvas { display: block; width: min(100%, calc((100dvh - 130px) * 720 / 900)); height: auto; box-shadow: 0 0 30px #0008; }
-#turnbtn { position: absolute; right: 10px; bottom: 10px; font: inherit; font-size: 13px; font-weight: bold; background: #fff6e6; color: #3a2a2a;
-  border: 0; border-radius: 18px; padding: 8px 12px; cursor: pointer; box-shadow: 0 2px 8px #0006; }
+body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
+#alley { container-type: size; overflow: hidden; }
+#spin-still { width: min(128cqw, 80cqh); height: auto; display: block; flex: none; }
+#spin { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .5s; background: transparent; }
+#spin.ready { opacity: 1; }
 #hint { flex: none; padding: 8px 14px 4px; text-align: center; font-size: clamp(12px, 3.6vw, 15px); min-height: 40px; }
 
 /* ── 전경: 옆으로 밀어 봄 ── */
@@ -67,9 +67,6 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist, body.v-turn #turn { d
 .stage { position: relative; width: min(100%, calc((100dvh - 130px) * 1080 / 1350)); aspect-ratio: 1080 / 1350; box-shadow: 0 0 30px #0008; }
 .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#hits polygon { fill: transparent; cursor: pointer; }
-#zzz { position: absolute; left: 47%; top: 33%; font-weight: bold; text-shadow: 0 0 6px #ffb35a; font-size: clamp(14px, 4.5vw, 20px); opacity: 0; pointer-events: none; }
-#zzz.show { animation: zz 1.8s ease-out; }
 @keyframes zz { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(10px,-30px); } }
 #replay { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); display: none; font: inherit; font-weight: bold;
   background: #fff6e6; color: #3a2a2a; border: 0; border-radius: 20px; padding: 10px 16px; cursor: pointer; }
@@ -106,16 +103,10 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist, body.v-turn #turn { d
   <section id="town" class="view"><div id="map"><img src="village/전경.jpg" alt="눈 덮인 딸깍냥이 마을 전경"></div></section>
 
   <!-- 2단계: 연구소 골목 -->
-  <section id="alley" class="view"><div class="stage">
-    <video id="loop" muted loop playsinline preload="none" poster="village/골목_첫장.jpg"></video>
-    <video id="intro" muted playsinline preload="none"></video>
-    <svg viewBox="0 0 1080 1350"><g id="hits"></g></svg>
-    <div id="zzz">딸깍!</div>
-    <button id="turnbtn">↻ 연구소 돌려 보기</button>
-  </div></section>
-
-  <!-- 3단계: 연구소 돌려 보기 (그림 60장, 들어올 때만 불러옴) -->
-  <section id="turn" class="view" role="slider" aria-label="연구소 돌려 보기" tabindex="0"><canvas id="tc" width="720" height="900"></canvas></section>
+  <section id="alley" class="view">
+    <img id="spin-still" alt="">
+    <iframe id="spin" title="손가락으로 밀어 돌려 보는 동네"></iframe>
+  </section>
 
   <!-- 2단계: 다른 동네 (짧은 영상 한 편) -->
   <section id="dist" class="view"><div class="stage">
@@ -180,23 +171,16 @@ const LIVE_CHECK = false;
 // ── 전경의 불 켜진 동네 (한 칸 = 동네 하나) ──
 // at = 전경 그림(2000x1496) 위 자리. 새 동네가 완성되면 칸 하나 + 동네/이름.mp4·jpg.
 // story.url = 공개된 이야기 영상이 있을 때만 채움 (없으면 버튼 안 나옴).
+// spin = 손가락으로 돌려 보는 동네 폴더 (3D 스레드가 만든 index.html + bg/·dp/ 그림). 있으면 video 대신 이걸 씀.
+//   그 안에서 짧게 누른 곳은 "폴더이름:무엇" 메시지로 옴 (지금 = golmok:lab → 인사 창).
 const DISTRICTS = [
-  { id: "골목", name: "연구소 골목", at: [770, 560], alley: true, sub: "딸깍냥이가 사는 곳" },
+  { id: "골목", name: "연구소 골목", at: [770, 560], spin: "village/golmok/", sub: "옆으로 밀면 골목이 빙글 돌아요" },
   { id: "큰나무", name: "도토의 큰 나무", at: [790, 860], video: "village/동네/큰나무.mp4", poster: "village/동네/큰나무.jpg",
     sub: "도토리를 묻었는데… 어디였더라?", story: { label: "도토 동화 쇼츠 보기", url: "https://www.youtube.com/shorts/sYDI_arxa48" } },
   { id: "바닷가", name: "바닷가 졸린 등대", at: [1660, 1010], video: "village/동네/바닷가.mp4", poster: "village/동네/바닷가.jpg",
     sub: "오늘도 반쯤 감긴 눈", story: { label: "등대 동화 쇼츠 보기", url: "https://www.youtube.com/shorts/-3mk0p12rU4" } },
   { id: "구름세탁소", name: "구름 세탁소", at: [1770, 560], video: "village/동네/구름세탁소.mp4", poster: "village/동네/구름세탁소.jpg",
     sub: "지친 구름도 깨끗하게", story: null },
-];
-
-// ── 골목 안 누르는 곳 (영상 1080x1350 기준 좌표) ──
-// peek = 누르면 열리는 짧은 영상 (누를 때만 불러옴). peek 도 channels 도 없는 곳은 누르는 자리 안 생김.
-const ALLEY = [
-  { id: "lab", name: "딸깍냥이 연구소", channels: true,
-    poly: "372,520 380,450 500,345 500,265 612,255 636,330 780,420 775,600 640,782 565,792 372,700" },
-  { id: "shop", name: "문방구", poly: "815,790 900,672 1075,740 1060,1000 960,1010 815,900" },   // 영상 생기면 peek 만 채움
-  { id: "mailbox", name: "골목 끝 우체통", poly: "675,800 720,790 722,865 678,870" },
 ];
 
 const $ = id => document.getElementById(id);
@@ -224,17 +208,7 @@ $("labels").onclick = () => setLabels(document.body.classList.contains("nolabel"
 // 처음엔 연구소 골목이 가운데 오게
 function centerTown() { const t = $("town"); t.scrollLeft = map.offsetWidth * 770 / 2000 - t.clientWidth / 2; }
 
-// 골목 누르는 곳
-const NS = "http://www.w3.org/2000/svg";
-for (const pl of ALLEY) {
-  if (!pl.channels && !pl.peek) continue;
-  const g = document.createElementNS(NS, "polygon");
-  g.setAttribute("points", pl.poly); g.setAttribute("role", "button"); g.setAttribute("aria-label", pl.name);
-  g.addEventListener("click", () => pl.channels ? clickLab() : clickPeek(pl));
-  $("hits").appendChild(g);
-}
 function clickLab() {
-  const z = $("zzz"); z.classList.remove("show"); void z.offsetWidth; z.classList.add("show");
   setTimeout(() => openSheet(`<h2>안녕하세요, 딸깍냥이예요</h2>
     <p>자칭 천재 연구원 고양이예요. 밤 11시부터 아침 6시까지 유튜브에서 오늘 있었던 소소한 이야기와 잠들기 전 짧은 동화를 들려드리고, 낮에는 치지직에서 게임을 연구해요.</p>
     <p style="font-size:12px;opacity:.75">딸깍냥이는 AI 로 움직이는 캐릭터 방송이에요. <a href="#about-doc" onclick="closeSheet()">소개 더 보기</a> · <a href="privacy/">개인정보처리방침</a></p>
@@ -249,74 +223,40 @@ function clickPeek(pl) {
 }
 
 // ── 화면 바꾸기 (주소 # 로 → 폰 뒤로 가기도 됨) ──
-const intro = $("intro"), loopV = $("loop"), dv = $("dv");
-let introDone = false;
-function stopAll() { [intro, loopV, dv].forEach(v => v.pause()); }
-function toLoop() { if (!loopV.getAttribute("src")) loopV.src = "village/골목_반복.mp4"; loopV.play().catch(() => {}); intro.style.display = "none"; introDone = true; }
-intro.addEventListener("ended", toLoop); intro.addEventListener("error", toLoop);
+const dv = $("dv"), spin = $("spin");
+function stopAll() { dv.pause(); if (spin.contentWindow) spin.contentWindow.postMessage("golmok:stop", "*"); }
+// 돌려 보는 동네: 받는 동안은 첫 장 그림이 먼저 보이고, 첫 화면이 그려지면 살짝 바뀜
+addEventListener("message", e => {
+  if (e.source !== spin.contentWindow || typeof e.data !== "string") return;
+  if (e.data.endsWith(":ready")) spin.classList.add("ready");
+  if (e.data === "golmok:lab") clickLab();
+});
 let pendingStory = false;   // 이야기 버튼은 영상이 끝난 뒤에 (화면 안 가리게)
 dv.addEventListener("ended", () => { $("replay").classList.add("show"); if (pendingStory) $("dist-story").classList.add("has"); });
 $("replay").onclick = () => { $("replay").classList.remove("show"); $("dist-story").classList.remove("has"); dv.currentTime = 0; dv.play(); };
-$("back").onclick = () => { location.hash = document.body.classList.contains("v-turn") ? "골목" : ""; };
-$("turnbtn").onclick = () => { location.hash = "연구소"; };
-
-// ── 연구소 돌려 보기: 옆으로 밀기 = 돌리기, 짧게 누르기 = 인사 창 (3D 스레드 시험 화면을 가져옴) ──
-const TURN = (() => {
-  const N = 60, src = i => `village/turn/${String(i).padStart(3, "0")}.webp`;
-  const stage = $("turn"), ctx = $("tc").getContext("2d");
-  const FADE = new Set([1, 9, 16, 29, 32, 33, 38, 49]);   // 앞집이 흐려지는 중인 장: 여기서 멈추지 않고 한 장 더
-  const im = []; let pos = 0, vel = 0, down = null, moved = 0, started = false, on = false, raf = 0;
-  const flakes = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
-  const near = i => { for (let k = 0; k < N / 2; k++) for (const j of [i + k, i - k]) { const q = im[(j % N + N) % N]; if (q && q.ok) return q; } };
-  function draw(t) {
-    const i = ((Math.round(pos) % N) + N) % N, q = near(i); if (!q) return;
-    ctx.drawImage(q, 0, 0, 720, 900); ctx.fillStyle = "rgba(244,240,252,.88)";
-    for (const [a, b, c, z] of flakes) { const x = (a * 720 + 12 * Math.sin(t * 1.3 + c * 9) + 720) % 720, y = (b * 900 + t * (38 + 46 * z)) % 900;
-      ctx.beginPath(); ctx.arc(x, y, 1 + 2 * z, 0, 7); ctx.fill(); }
-  }
-  function tick(ms) {
-    if (down === null) { pos += vel; vel *= .91;
-      if (Math.abs(vel) < .02 && vel) { const i = ((Math.round(pos) % N) + N) % N; if (FADE.has(i)) pos += vel < 0 ? -1 : 1; vel = 0; } }
-    draw(ms / 1000); if (on) raf = requestAnimationFrame(tick);
-  }
-  const add = i => new Promise(r => { const q = new Image; q.onload = () => { q.ok = true; r(); }; q.onerror = () => r(); q.src = src(i); im[i] = q; });
-  const order = [0]; for (const st of [8, 4, 2, 1]) for (let i = 0; i < N; i += st) if (!order.includes(i)) order.push(i);
-  async function load() { if (started) return; started = true; await add(0); const rest = order.slice(1);
-    await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (rest.length) await add(rest.shift()); })); }
-  const step = () => N / (stage.clientWidth * 1.15);
-  stage.addEventListener("pointerdown", e => { down = e.clientX; moved = 0; vel = 0; try { stage.setPointerCapture(e.pointerId); } catch (x) {} });
-  stage.addEventListener("pointermove", e => { if (down === null) return; const d = (e.clientX - down) * step(); moved += Math.abs(e.clientX - down); down = e.clientX; pos -= d; vel = vel * .6 - d * .4; });
-  stage.addEventListener("pointerup", e => { down = null; if (moved < 8) { vel = 0; clickLab(); } else if (!vel) vel = .021; });
-  stage.addEventListener("pointercancel", () => { down = null; });
-  stage.addEventListener("keydown", e => { const k = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (k) { pos = Math.round(pos) + k; e.preventDefault(); } });
-  return { start() { on = true; load(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, stop() { on = false; cancelAnimationFrame(raf); } };
-})();
+$("back").onclick = () => { location.hash = ""; };
 
 function show() {
-  closeSheet(); stopAll(); TURN.stop(); $("back").textContent = "← 마을";
-  if (decodeURIComponent(location.hash.slice(1)) === "연구소") {
-    document.body.classList.remove("v-town", "v-alley", "v-dist"); document.body.classList.add("v-turn");
-    $("title").textContent = "딸깍냥이 연구소"; $("sub").textContent = "옆으로 밀면 빙글 돌아요";
-    $("hint").textContent = "옆으로 밀면 돌고, 누르면 인사해요";
-    $("back").textContent = "← 골목"; TURN.start(); return;
-  }
+  closeSheet(); stopAll();
   const d = DISTRICTS.find(x => x.id === decodeURIComponent(location.hash.slice(1)));
   const story = $("dist-story"); story.classList.remove("has");
   if (!d) {
-    document.body.classList.remove("v-alley","v-dist","v-turn"); document.body.classList.add("v-town");
+    document.body.classList.remove("v-alley","v-dist"); document.body.classList.add("v-town");
     $("title").textContent = "딸깍냥이 마을"; $("sub").textContent = "AI 고양이가 사는 겨울 마을";
     setHint();
     requestAnimationFrame(centerTown);
     return;
   }
   $("title").textContent = d.name; $("sub").textContent = d.sub || "";
-  if (d.alley) {
-    document.body.classList.remove("v-town","v-dist","v-turn"); document.body.classList.add("v-alley");
-    $("hint").textContent = "불 켜진 연구소를 눌러 보세요";
-    if (introDone) loopV.play().catch(() => {});
-    else { intro.src = "village/인트로.mp4"; loopV.src = "village/골목_반복.mp4"; loopV.preload = "auto"; intro.play().catch(toLoop); }
+  if (d.spin) {
+    document.body.classList.remove("v-town","v-dist"); document.body.classList.add("v-alley");
+    $("hint").textContent = "옆으로 밀면 돌고, 연구소를 톡 누르면 인사해요";
+    if (spin.dataset.src !== d.spin) {   // 처음 들어올 때만 불러옴
+      spin.classList.remove("ready"); spin.dataset.src = d.spin;
+      $("spin-still").src = d.spin + "bg/000.webp"; spin.src = d.spin;
+    } else spin.contentWindow.postMessage("golmok:start", "*");
   } else {
-    document.body.classList.remove("v-town","v-alley","v-turn"); document.body.classList.add("v-dist");
+    document.body.classList.remove("v-town","v-alley"); document.body.classList.add("v-dist");
     $("hint").textContent = "";
     $("replay").classList.remove("show");
     if (dv.getAttribute("src") !== d.video) { dv.poster = d.poster; dv.src = d.video; }
