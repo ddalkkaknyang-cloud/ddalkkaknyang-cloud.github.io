@@ -80,6 +80,7 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
   max-width: 540px; margin: 0 auto; box-shadow: 0 -4px 20px #0008; z-index: 5; }
 #sheet.open { transform: none; }
 #sheet h2 { margin: 0 0 6px; font-size: 18px; }
+.peekv { display: block; width: min(100%, 36dvh); aspect-ratio: 1; object-fit: cover; border-radius: 12px; margin: -4px auto 10px; background: #2a2440; }
 #sheet p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
 #sheet p a { color: #2b8f88; }
 .btn { display: block; text-align: center; text-decoration: none; margin: 8px 0 0;
@@ -209,7 +210,8 @@ $("labels").onclick = () => setLabels(document.body.classList.contains("nolabel"
 function centerTown() { const t = $("town"); t.scrollLeft = map.offsetWidth * 770 / 2000 - t.clientWidth / 2; }
 
 function clickLab() {
-  setTimeout(() => openSheet(`<h2>안녕하세요, 딸깍냥이예요</h2>
+  setTimeout(() => openSheet(`<video class="peekv" src="village/peek/연구소창문.mp4" poster="village/peek/연구소창문.jpg" autoplay muted loop playsinline></video>
+    <h2>안녕하세요, 딸깍냥이예요</h2>
     <p>자칭 천재 연구원 고양이예요. 밤 11시부터 아침 6시까지 유튜브에서 오늘 있었던 소소한 이야기와 잠들기 전 짧은 동화를 들려드리고, 낮에는 치지직에서 게임을 연구해요.</p>
     <p style="font-size:12px;opacity:.75">딸깍냥이는 AI 로 움직이는 캐릭터 방송이에요. <a href="#about-doc" onclick="closeSheet()">소개 더 보기</a> · <a href="privacy/">개인정보처리방침</a></p>
     <a class="btn yt" href="${LINK.youtube}" target="_blank" rel="noopener">유튜브 · 심야 라디오</a>
