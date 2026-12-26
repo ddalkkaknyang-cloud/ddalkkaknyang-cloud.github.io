@@ -173,7 +173,7 @@ const LIVE_CHECK = false;
 // at = 전경 그림(2000x1496) 위 자리. 새 동네가 완성되면 칸 하나 + 동네/이름.mp4·jpg.
 // story.url = 공개된 이야기 영상이 있을 때만 채움 (없으면 버튼 안 나옴).
 // spin = 손가락으로 돌려 보는 동네 폴더 (3D 스레드가 만든 index.html + bg/·dp/ 그림). 있으면 video 대신 이걸 씀.
-//   그 안에서 짧게 누른 곳은 "폴더이름:무엇" 메시지로 옴 (지금 = golmok:lab → 인사 창).
+//   그 안에서 짧게 누른 곳은 "폴더이름:무엇" 메시지로 옴 (golmok:lab → 인사 창, golmok:shop 등 → GOLMOK_PEEK 한 칸).
 const DISTRICTS = [
   { id: "골목", name: "연구소 골목", at: [770, 560], spin: "village/golmok/", sub: "옆으로 밀면 골목이 빙글 돌아요" },
   { id: "큰나무", name: "도토의 큰 나무", at: [790, 860], spin: "village/oak/", hit: "큰 나무를 톡 누르면 이야기가 열려요", video: "village/동네/큰나무.mp4", poster: "village/동네/큰나무.jpg",
@@ -217,6 +217,15 @@ function clickLab() {
     <a class="btn yt" href="${LINK.youtube}" target="_blank" rel="noopener">유튜브 · 심야 라디오</a>
     <a class="btn chzzk" href="${LINK.chzzk}" target="_blank" rel="noopener">치지직 · 게임 방송</a>`), 350);
 }
+// 골목 안 다른 가게 엿보기 = 한 칸씩 (골목 돌려 보기가 "golmok:이름" 을 보냄). story = 공개된 이야기 있을 때만
+const GOLMOK_PEEK = {
+  shop: { name: "고슴도치 할아버지 문방구", text: "손님이 없으면 꾸벅꾸벅 졸아요. 가시가 부르르 떨리면 곧 깨신다는 뜻이에요.",
+    video: "village/peek/문방구.mp4", poster: "village/peek/문방구.jpg", story: null },
+};
+function openPeek(k) { const g = GOLMOK_PEEK[k]; if (!g) return;
+  openSheet(`<video class="peekv" src="${g.video}" poster="${g.poster}" autoplay muted loop playsinline></video>
+    <h2>${g.name}</h2><p>${g.text}</p>
+    ${g.story && g.story.url ? `<a class="btn yt" href="${g.story.url}" target="_blank" rel="noopener">${g.story.label}</a>` : ""}`); }
 // 돌려 보는 동네에서 그 장소를 톡 누르면: 짧은 영상(누를 때만 불러옴) + 공개된 이야기 버튼
 function openHit(d) {
   openSheet(`<h2>${d.name}</h2>
@@ -240,6 +249,7 @@ addEventListener("message", e => {
   if (e.source !== spin.contentWindow || typeof e.data !== "string") return;
   if (e.data.endsWith(":ready")) spin.classList.add("ready");
   if (e.data === "golmok:lab") clickLab();
+  else if (typeof e.data === "string" && e.data.startsWith("golmok:") && GOLMOK_PEEK[e.data.slice(7)]) openPeek(e.data.slice(7));
   if (e.data === "spin:hit" && cur) openHit(cur);
 });
 let pendingStory = false;   // 이야기 버튼은 영상이 끝난 뒤에 (화면 안 가리게)

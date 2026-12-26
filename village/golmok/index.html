@@ -64,9 +64,12 @@ stage.addEventListener('pointerdown',e=>{down=e.clientX;moved=0;vel=0;if(!touche
 stage.addEventListener('pointermove',e=>{if(down===null)return;const d=(e.clientX-down)*step();moved+=Math.abs(e.clientX-down);down=e.clientX;pos-=d;vel=vel*.6-d*.4});
 stage.addEventListener('pointercancel',()=>{down=null});
 // 짧게 누르기(8px 안) = 연구소 근처면 홈페이지에 '인사 창' 부탁
-stage.addEventListener('pointerup',e=>{down=null;if(moved>=8)return;const r=$('c').getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*W,cy=(e.clientY-r.top)/r.height*H,[lx,ly]=proj(0,0,3);
-  if(Math.hypot(cx-lx,(cy-ly)*.8)<230){vel=0;parent.postMessage('golmok:lab','*')}});
+stage.addEventListener('pointerup',e=>{down=null;if(moved>=8)return;const r=$('c').getBoundingClientRect(),cx=(e.clientX-r.left)/r.width*W,cy=(e.clientY-r.top)/r.height*H,[lx,ly]=proj(0,0,3),[sx,sy]=proj(SHOP[0],SHOP[1],SHOP[2]);
+  const dl=Math.hypot(cx-lx,(cy-ly)*.8)/230,ds=Math.hypot(cx-sx,(cy-sy)*.8)/SHOP[3];
+  if(Math.min(dl,ds)<1){vel=0;parent.postMessage(dl<=ds?'golmok:lab':'golmok:shop','*')}});
+// 문방구 = 연구소 3D 의 문방구 상자 가운데 (x 8.3~13, y -3.9~0.6), 반지름 = 캔버스 점
+const SHOP=[10.65,-1.65,2.2,170];
 stage.addEventListener('keydown',e=>{const k={ArrowLeft:1,ArrowRight:-1}[e.key];if(k){touched=true;pos=Math.round(pos)+k;hint.style.opacity=0;e.preventDefault()}});
-window.골목={set:(i,t)=>{touched=true;vel=0;pos=i;draw(t)}};
+window.골목={proj:(...a)=>proj(...a),set:(i,t)=>{touched=true;vel=0;pos=i;draw(t)}};
 }
 </script></body></html>
