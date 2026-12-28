@@ -20,11 +20,12 @@ const WHO={gray:{cyc:.5806,s:1.2},white:{cyc:.5565,s:1.15},black:{cyc:.5806,s:1.
 const SMOKE=[[-9.6,-.6,4.2],[-8.5,12.3,4.6],[10,5.4,4.6],[-2.7,-9.8,3.6],[2.3,1.9,6.6]];
 const $=id=>document.getElementById(id), stage=$('stage'), ctx=$('c').getContext('2d'), hint=$('hint'), msg=$('msg');
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})};
-const tile=mk(C,C), dep=mk(800,1000), calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tile=mk(C,C), dep=mk(400,500), shad={}, DZ=[], calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const puff=mk(64,64);{const g=puff.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(222,212,234,1)');g.addColorStop(.5,'rgba(214,204,228,.75)');g.addColorStop(1,'rgba(214,204,228,0)');puff.fillStyle=g;puff.fillRect(0,0,64,64)}
 const bg=[], dp=[], sheet={}; let pos=0, vel=0, down=null, shown=-1, got=0, touched=false, az=0, ca=1, sa=0, run=true, raf=0, ready=false, moved=0;
 const flakes=Array.from({length:80},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
 const wrap=i=>((Math.round(i)%N)+N)%N;
+const depth=i=>{if(!DZ[i]){dep.drawImage(dp[i],0,0,400,500);const d=dep.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];DZ[i]=z;dp[i]=1}return DZ[i]};
 const near=i=>{for(let k=0;k<=N/2;k++)for(const j of[wrap(i+k),wrap(i-k)])if(bg[j]&&dp[j])return j;return -1};
 // 세상 자리 → 화면 자리, g = 보는 쪽으로 얼마나 가까운가
 const proj=(x,y,z)=>{x-=TX;y-=TY;z-=TZ;const g=x*ca+y*sa;return[W/2+K*(-x*sa+y*ca),H/2-K*(z*CE-g*SE),g]};
@@ -37,14 +38,14 @@ function resident(n,q,frame){
   const [x,y]=proj(q.x,q.y,q.z+.5), g=(q.x-TX)*ca+(q.y-TY)*sa, X=Math.round(x-C/2), Y=Math.round(y-C/2); if(X<-C||Y<-C||X>W||Y>H||!sheet[n])return;
   let sx,sy; if(n==='cheese'){const j=q.k*N+frame;sx=j%30;sy=j/30|0}else{sx=((Math.round((q.h-6*frame)/15)%24)+24)%24;sy=q.k}
   tile.clearRect(0,0,C,C);
-  if(n!=='cheese'){const s=WHO[n].s,gr=tile.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(52,28,58,.42)');gr.addColorStop(.45,'rgba(52,28,58,.34)');gr.addColorStop(1,'rgba(52,28,58,0)');tile.save();tile.translate(C/2,C/2+.5*CE*K);tile.scale(.52*K*s,.29*K*s);tile.fillStyle=gr;tile.beginPath();tile.arc(0,0,1,0,7);tile.fill();tile.restore()}
+  if(n!=='cheese'){if(!shad[n]){const t=mk(C,C),s=WHO[n].s,gr=t.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(52,28,58,.42)');gr.addColorStop(.45,'rgba(52,28,58,.34)');gr.addColorStop(1,'rgba(52,28,58,0)');t.translate(C/2,C/2+.5*CE*K);t.scale(.52*K*s,.29*K*s);t.fillStyle=gr;t.beginPath();t.arc(0,0,1,0,7);t.fill();shad[n]=t.canvas}tile.drawImage(shad[n],0,0)}
   tile.drawImage(sheet[n],sx*C,sy*C,C,C,0,0,C,C);
-  const r=800/W, x0=Math.floor(X*r), y0=Math.floor(Y*r), dw=Math.ceil(C*r)+2, im=tile.getImageData(0,0,C,C), a=im.data, D=dep.getImageData(x0,y0,dw,dw).data, lim=(g+(n==='cheese'?.6:.42)+22)/44*254+1, R=q.l*1.03, G=q.l, B=q.l*.97;
-  for(let j=0,p=0;j<C;j++){const row=(((Y+j)*r|0)-y0)*dw;for(let i=0;i<C;i++,p+=4){if(!a[p+3])continue;const o=row+(((X+i)*r|0)-x0);if(o>=0&&D[o*4]>lim){a[p+3]=0;continue}a[p]*=R;a[p+1]*=G;a[p+2]*=B}}
+  const r=400/W, im=tile.getImageData(0,0,C,C), a=im.data, D=depth(frame), lim=(g+(n==='cheese'?.6:.42)+22)/44*254+1, R=q.l*1.03, G=q.l, B=q.l*.97;
+  for(let j=0,p=0;j<C;j++){const yy=(Y+j)*r|0,row=yy*400,ok=yy>=0&&yy<500;for(let i=0;i<C;i++,p+=4){if(!a[p+3])continue;const xx=(X+i)*r|0;if(ok&&xx>=0&&xx<400&&D[row+xx]>lim){a[p+3]=0;continue}a[p]*=R;a[p+1]*=G;a[p+2]*=B}}
   tile.putImageData(im,0,0);ctx.drawImage(tile.canvas,X,Y)}
 function draw(t){
   const i=near(pos); if(i<0)return;
-  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);dep.drawImage(dp[i],0,0);stage.setAttribute('aria-valuenow',i*6)}
+  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);stage.setAttribute('aria-valuenow',i*6)}
   ctx.drawImage(bg[i],0,0,W,H);
   const all=Object.keys(WHO).map(n=>[n,where(n,t+START)]).sort((a,b)=>(a[1].x-b[1].x)*ca+(a[1].y-b[1].y)*sa);
   for(const[n,q]of all)resident(n,q,i);
@@ -55,10 +56,10 @@ function draw(t){
 function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02)vel=0;if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('golmok:ready','*')} if(run)raf=requestAnimationFrame(tick) }
 // 홈페이지가 골목에서 나가면 멈추고, 들어오면 다시 돎
 addEventListener('message',e=>{if(e.data==='golmok:stop'){run=false;cancelAnimationFrame(raf)}else if(e.data==='golmok:start'&&!run){run=true;raf=requestAnimationFrame(tick)}});
-const load=src=>new Promise(r=>{const q=new Image;q.onload=()=>r(q);q.onerror=()=>r(null);q.src=src});
+const load=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
 const add=async i=>{const[a,b]=await Promise.all([load(BG(i)),load(DP(i))]);if(a&&b){bg[i]=a;dp[i]=b}got++};
 const order=[0];for(const st of[8,4,2,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
-(async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(WHO).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}))})();
+(async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(WHO).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}));const idle=window.requestIdleCallback||(f=>setTimeout(f,50));let k=0;const fill=()=>{while(k<N&&(!dp[k]||DZ[k]))k++;if(k<N){if(dp[k])depth(k);idle(fill)}};idle(fill)})();
 const step=()=>N/(stage.clientWidth*1.15);
 stage.addEventListener('pointerdown',e=>{down=e.clientX;moved=0;vel=0;if(!touched){touched=true;pos=Math.round(pos)}try{stage.setPointerCapture(e.pointerId)}catch{}hint.style.opacity=0});
 stage.addEventListener('pointermove',e=>{if(down===null)return;const d=(e.clientX-down)*step();moved+=Math.abs(e.clientX-down);down=e.clientX;pos-=d;vel=vel*.6-d*.4});
