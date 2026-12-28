@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연구소 실시간 3D 맛보기</title>
+<style>html,body{margin:0;height:100%;background:#282048;overflow:hidden;color:#f4ecff;font:14px system-ui,sans-serif}canvas{display:block;touch-action:none}#m{position:fixed;left:0;right:0;bottom:16px;text-align:center;pointer-events:none;text-shadow:0 1px 6px #1a1236}#f{position:fixed;top:6px;right:8px;font-size:11px;opacity:.6}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body><div id="m">불러오는 중</div><div id="f"></div><a href="../../" style="position:fixed;top:8px;left:10px;color:#f4ecff;font-size:13px;text-decoration:none;background:#0006;padding:4px 10px;border-radius:12px">← 마을</a>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { OrbitControls } from './lib/OrbitControls.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
+// 빛·그림자는 블렌더에서 무늬에 미리 구워 둠 → 여기선 빛 계산 없이 그림만 붙임 (가벼움)
+const R=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5)); R.setSize(innerWidth,innerHeight); R.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene(); S.background=new THREE.Color('#282048'); S.fog=new THREE.Fog('#282048',40,90);
+const C=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.5,200);
+const O=new OrbitControls(C,R.domElement); O.enableDamping=true; O.enablePan=false;
+O.minPolarAngle=O.maxPolarAngle=(90-37)*Math.PI/180; O.minDistance=14; O.maxDistance=40; O.autoRotate=true; O.autoRotateSpeed=.6;
+O.addEventListener('start',()=>{O.autoRotate=false;m.style.opacity=0});
+const m=document.getElementById('m');
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('lab_hi.glb',g=>{
+  g.scene.traverse(o=>{if(o.isMesh){const t=o.material.emissiveMap||o.material.map;o.material=new THREE.MeshBasicMaterial({map:t});}});
+  S.add(g.scene); const b=new THREE.Box3().setFromObject(g.scene), c=b.getCenter(new THREE.Vector3()), r=b.getSize(new THREE.Vector3()).length();
+  O.target.copy(c); const hf=2*Math.atan(Math.tan(C.fov*Math.PI/360)*C.aspect),D=r*.36/Math.tan(hf/2),el=37*Math.PI/180; C.position.set(c.x+D*Math.cos(el)*.7071,c.y+D*Math.sin(el),c.z+D*Math.cos(el)*.7071); O.maxDistance=D*1.4; O.minDistance=D*.35; O.update();
+  m.textContent='옆으로 밀어 보세요'; window.READY=true; window.turn=a=>{O.autoRotate=false;const v=C.position.clone().sub(O.target),h=Math.hypot(v.x,v.z);C.position.set(O.target.x+h*Math.sin(a),C.position.y,O.target.z+h*Math.cos(a));O.update();R.render(S,C)}; },undefined,e=>m.textContent='못 불러왔어요');
+// 눈
+const N=600, P=new Float32Array(N*3); for(let i=0;i<N;i++){P[i*3]=(Math.random()-.5)*40;P[i*3+1]=Math.random()*25;P[i*3+2]=(Math.random()-.5)*40}
+const SG=new THREE.BufferGeometry(); SG.setAttribute('position',new THREE.BufferAttribute(P,3));
+const snow=new THREE.Points(SG,new THREE.PointsMaterial({color:'#f4f0fc',size:.12,transparent:true,opacity:.85,depthWrite:false})); S.add(snow);
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+let last=performance.now(),fr=0,acc=0; const f=document.getElementById('f');
+R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t; for(let i=0;i<N;i++){P[i*3+1]-=dt*(1+(i%5)*.3);if(P[i*3+1]<-2)P[i*3+1]=25} SG.attributes.position.needsUpdate=true; O.update(); R.render(S,C);
+  fr++;acc+=dt;if(acc>1){f.textContent=Math.round(fr/acc)+' fps';fr=0;acc=0}});
+</script></body></html>
