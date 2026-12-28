@@ -56,8 +56,16 @@ function draw(t){
 function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02)vel=0;if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('golmok:ready','*')} if(run)raf=requestAnimationFrame(tick) }
 // 홈페이지가 골목에서 나가면 멈추고, 들어오면 다시 돎
 addEventListener('message',e=>{if(e.data==='golmok:stop'){run=false;cancelAnimationFrame(raf)}else if(e.data==='golmok:start'&&!run){run=true;raf=requestAnimationFrame(tick)}});
-const load=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
-const add=async i=>{const[a,b]=await Promise.all([load(BG(i)),load(DP(i))]);if(a&&b){bg[i]=a;dp[i]=b}got++};
+const loadImg=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
+// 그림은 받아서 화면 밖에서 풀어 둠 (createImageBitmap) → 손가락 움직임이 안 막힘. 안 되는 브라우저는 예전 방식
+const load=src=>window.createImageBitmap?fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>createImageBitmap(b)).catch(()=>loadImg(src)):loadImg(src);
+// 거리 표는 일꾼(worker)이 따로 받아 풀고 숫자 표로 만들어 보냄 → 화면 그리는 쪽은 일을 안 함
+let WK=null;try{if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){WK=new Worker(URL.createObjectURL(new Blob([`
+const cv=new OffscreenCanvas(400,500),cx=cv.getContext('2d',{willReadFrequently:true});
+onmessage=async e=>{const[i,url]=e.data;try{const b=await(await fetch(url)).blob(),im=await createImageBitmap(b);cx.clearRect(0,0,400,500);cx.drawImage(im,0,0,400,500);im.close&&im.close();const d=cx.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];postMessage([i,z],[z.buffer])}catch(x){postMessage([i,null])}}`],{type:'text/javascript'})));}}catch(x){WK=null}
+const wait={};if(WK)WK.onmessage=e=>{const[i,z]=e.data,f=wait[i];delete wait[i];f&&f(z)};
+const depthFrom=i=>WK?new Promise(r=>{wait[i]=r;WK.postMessage([i,new URL(DP(i),location.href).href])}):Promise.resolve(null);
+const add=async i=>{const[a,z]=await Promise.all([load(BG(i)),depthFrom(i)]);if(a&&z){bg[i]=a;DZ[i]=z;dp[i]=1}else if(a){const q=await loadImg(DP(i));if(q){bg[i]=a;dp[i]=q}}got++};
 const order=[0];for(const st of[8,4,2,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
 (async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(WHO).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}));const idle=window.requestIdleCallback||(f=>setTimeout(f,50));let k=0;const fill=()=>{while(k<N&&(!dp[k]||DZ[k]))k++;if(k<N){if(dp[k])depth(k);idle(fill)}};idle(fill)})();
 const step=()=>N/(stage.clientWidth*1.15);

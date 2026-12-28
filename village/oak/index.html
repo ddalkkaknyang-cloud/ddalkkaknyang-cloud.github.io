@@ -20,7 +20,7 @@ const N=60, W=970, H=1212, SC=CFG.SC, K=W/SC, EL=37*Math.PI/180, CE=Math.cos(EL)
 const $=id=>document.getElementById(id), stage=$('stage'), ctx=$('c').getContext('2d'), hint=$('hint'), msg=$('msg');
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})};
 const WHO={}, tiles={};for(const n in PATH.ents){const s=n.replace(/2$/,'');WHO[n]={...ENT[s],s};tiles[n]=mk(ENT[s].w,ENT[s].h)}
-const dep=mk(800,1000), calm=matchMedia('(prefers-reduced-motion: reduce)').matches; let DD=null;
+const dep=mk(400,500), DZ=[], calm=matchMedia('(prefers-reduced-motion: reduce)').matches; let DD=null;
 const soft=(c)=>{const p=mk(64,64),g=p.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.5,`rgba(${c},.7)`);g.addColorStop(1,`rgba(${c},0)`);p.fillStyle=g;p.fillRect(0,0,64,64);return p.canvas}, puff=soft('218,208,232'), glow=soft('255,222,150');
 const bg=[], dp=[], sheet={}; let pos=0, vel=0, down=null, shown=-1, got=0, touched=false, az=0, ca=1, sa=0, run=true, raf=0, ready=false, moved=0;
 const flakes=Array.from({length:80},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
@@ -29,7 +29,7 @@ const near=i=>{for(let k=0;k<=N/2;k++)for(const j of[wrap(i+k),wrap(i-k)])if(bg[
 // 세상 자리 → 화면 자리, g = 보는 쪽으로 얼마나 가까운가
 const proj=(x,y,z)=>{x-=TX;y-=TY;z-=TZ;const g=x*ca+y*sa;return[W/2+K*(-x*sa+y*ca),H/2-K*(z*CE-g*SE),g]};
 const lim=(g,m)=>(g+m+22)/44*254+1;
-const hid=(x,y,g,m)=>{x=x*800/W|0;y=y*800/W|0;return x<0||y<0||x>799||y>999||DD[(y*800+x)*4]>lim(g,m)};
+const hid=(x,y,g,m)=>{x=x*400/W|0;y=y*400/W|0;return x<0||y<0||x>399||y>499||DD[y*400+x]>lim(g,m)};
 const ease=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x)), win=(t,a,b,r)=>ease((t-a)/r)*(1-ease((t-b)/r)), rnd=i=>{const s=Math.sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)};
 function where(n,t){   // 0.2초마다 적힌 길을 부드럽게 이음
   const e=PATH.ents[n], p=e.rows, f=(t/PATH.dt)%p.length, i=f|0, u=f-i, a=p[i], b=p[(i+1)%p.length], far=Math.hypot(a[0]-b[0],a[1]-b[1])>3, v=far?0:u, mix=j=>a[j]+(b[j]-a[j])*v; let ds=b[5]-a[5], dh=((b[3]-a[3]+540)%360)-180; if(ds<-1)ds=n==='gull'?0:ds+e.len;
@@ -42,8 +42,8 @@ function resident(n,q,frame){
   tile.clearRect(0,0,w,h);
   if(e.sh){const gr=tile.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(52,28,58,.42)');gr.addColorStop(.45,'rgba(52,28,58,.34)');gr.addColorStop(1,'rgba(52,28,58,0)');tile.save();tile.translate(e.ox,e.oy+e.zc*CE*K);tile.scale(.5*K*e.sh,.29*K*e.sh);tile.fillStyle=gr;tile.beginPath();tile.arc(0,0,1,0,7);tile.fill();tile.restore()}
   tile.drawImage(im0,j%e.cols*w,(j/e.cols|0)*h,w,h,0,0,w,h);
-  const r=800/W, im=tile.getImageData(0,0,w,h), a=im.data, L=lim(G,e.m), R=q.l*1.03, B=q.l*.97;
-  for(let j=0,p=0;j<h;j++){const yy=(Y+j)*r|0, row=yy>=0&&yy<1000?yy*800:-1;for(let i=0;i<w;i++,p+=4){if(!a[p+3])continue;const xx=(X+i)*r|0;if(row>=0&&xx>=0&&xx<800&&DD[(row+xx)*4]>L){a[p+3]=0;continue}a[p]*=R;a[p+1]*=q.l;a[p+2]*=B}}
+  const r=400/W, im=tile.getImageData(0,0,w,h), a=im.data, L=lim(G,e.m), R=q.l*1.03, B=q.l*.97;
+  for(let j=0,p=0;j<h;j++){const yy=(Y+j)*r|0, row=yy>=0&&yy<500?yy*400:-1;for(let i=0;i<w;i++,p+=4){if(!a[p+3])continue;const xx=(X+i)*r|0;if(row>=0&&xx>=0&&xx<400&&DD[row+xx]>L){a[p+3]=0;continue}a[p]*=R;a[p+1]*=q.l;a[p+2]*=B}}
   tile.putImageData(im,0,0);ctx.globalAlpha=q.a;ctx.drawImage(tile.canvas,X,Y);ctx.globalAlpha=1}
 const smoke=(c,t,k)=>{for(let s=0;s<6;s++){const u=(t*.2+s/6+k*.13)%1,[x,y]=proj(c[0]+.5*u+.12*Math.sin(6*u+k),c[1]+.2*u,c[2]+2.4*u),R=K*(.14+.26*u)*1.3;ctx.globalAlpha=.6*(1-u)*Math.min(1,u*6);ctx.drawImage(puff,x-R,y-R*.88,R*2,R*1.76)}ctx.globalAlpha=1};
 const line=(P,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()};
@@ -82,7 +82,7 @@ const FX={
         const T=(t+(n==='cloud2'?18:0))%36;if(T>27.1&&T<34){const s=PATH.ents.cloud.rows[140];for(let i=0;i<70;i++){const v=(T-27.1-2.2*rnd(i))/4;if(v<=0||v>=1)continue;const[X,Y]=proj(s[0]+2*(rnd(i+80)-.5)*(1+2.2*v)+.3*Math.sin(T*2+i),s[1]+2*(rnd(i+160)-.5)*(1+2.2*v),s[2]+.5-8*v*v-1.5*v),z=v<.14;ctx.globalAlpha=Math.min(1,(1-v)*4);ctx.fillStyle=z?'#96d6f6':'#faf8ff';ctx.beginPath();ctx.arc(X,Y,K*(.035+.035*rnd(i)),0,7);ctx.fill()}ctx.globalAlpha=1}}}}}[ZONE];
 function draw(t){
   const i=near(pos); if(i<0)return;
-  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);dep.drawImage(dp[i],0,0);DD=dep.getImageData(0,0,800,1000).data;stage.setAttribute('aria-valuenow',i*6)}
+  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);DD=depth(i);stage.setAttribute('aria-valuenow',i*6)}
   ctx.drawImage(bg[i],0,0,W,H);
   const t2=t+CFG.start, Q={};for(const n in WHO)Q[n]=where(n,t2);
   FX.back(t2,Q);
@@ -93,8 +93,18 @@ function draw(t){
 }
 function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02)vel=0;if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('spin:ready','*')} if(run)raf=requestAnimationFrame(tick) }
 addEventListener('message',e=>{if(e.data==='spin:stop'){run=false;cancelAnimationFrame(raf)}else if(e.data==='spin:start'&&!run){run=true;raf=requestAnimationFrame(tick)}});
-const load=src=>new Promise(r=>{const q=new Image;q.onload=()=>r(q);q.onerror=()=>r(null);q.src=src});
-const add=async i=>{const[a,b]=await Promise.all([load(BG(i)),load(DP(i))]);if(a&&b){bg[i]=a;dp[i]=b}got++};
+const loadImg=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
+// 그림은 받아서 화면 밖에서 풀어 둠 (createImageBitmap) → 손가락 움직임이 안 막힘. 안 되는 브라우저는 예전 방식
+const load=src=>window.createImageBitmap?fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>createImageBitmap(b)).catch(()=>loadImg(src)):loadImg(src);
+// 거리 표는 일꾼(worker)이 따로 받아 풀고 숫자 표로 만들어 보냄 → 화면 그리는 쪽은 일을 안 함
+let WK=null;try{if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){WK=new Worker(URL.createObjectURL(new Blob([`
+const cv=new OffscreenCanvas(400,500),cx=cv.getContext('2d',{willReadFrequently:true});
+onmessage=async e=>{const[i,url]=e.data;try{const b=await(await fetch(url)).blob(),im=await createImageBitmap(b);cx.clearRect(0,0,400,500);cx.drawImage(im,0,0,400,500);im.close&&im.close();const d=cx.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];postMessage([i,z],[z.buffer])}catch(x){postMessage([i,null])}}`],{type:'text/javascript'})));}}catch(x){WK=null}
+const wait={};if(WK)WK.onmessage=e=>{const[i,z]=e.data,f=wait[i];delete wait[i];f&&f(z)};
+const depthFrom=i=>WK?new Promise(r=>{wait[i]=r;WK.postMessage([i,new URL(DP(i),location.href).href])}):Promise.resolve(null);
+// 거리 표 = 절반 크기 숫자 표 (각도마다 한 번만 만들고 다시 씀)
+const depth=i=>{if(!DZ[i]){dep.drawImage(dp[i],0,0,400,500);const d=dep.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];DZ[i]=z;dp[i]=1}return DZ[i]};
+const add=async i=>{const[a,z]=await Promise.all([load(BG(i)),depthFrom(i)]);if(a&&z){bg[i]=a;DZ[i]=z;dp[i]=1}else if(a){const q=await loadImg(DP(i));if(q){bg[i]=a;dp[i]=q}}got++};
 const order=[0];for(const st of[8,4,2,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
 (async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(ENT).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}))})();
 const step=()=>N/(stage.clientWidth*1.15);
