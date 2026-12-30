@@ -90,6 +90,15 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
 #veil { position: fixed; inset: 0; background: #0006; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 4; }
 #veil.open { opacity: 1; pointer-events: auto; }
 </style>
+<meta name="town3d" content="village/town3d/town.glb">
+<script type="importmap">{"imports":{"three":"./village/golmok/lib/three.module.min.js","gltfloader":"./village/golmok/lib/GLTFLoader.js","meshopt":"./village/golmok/lib/meshopt_decoder.module.js"}}</script>
+<style>
+body.t3d #map { display: none; }
+body.t3d #town { overflow: hidden; touch-action: none; cursor: grab; }
+#town3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#spots3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#spots3d .spot { pointer-events: auto; }
+</style>
 </head>
 <body class="v-town">
 <div id="app">
@@ -291,5 +300,6 @@ addEventListener("hashchange", show);
 let saved = "1"; try { saved = localStorage.getItem("ddalkkak_labels") || "1"; } catch (e) {}
 show(); setLabels(saved === "1");
 </script>
+<script type="module" src="village/town3d/town3d.js"></script>
 </body>
 </html>
