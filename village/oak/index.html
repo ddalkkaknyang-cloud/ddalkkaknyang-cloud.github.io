@@ -7,9 +7,17 @@
 #stage:active{cursor:grabbing}canvas{display:block;width:min(128vw,80vh);width:min(128vw,80dvh);height:auto}
 #hint{position:absolute;left:0;right:0;bottom:20px;text-align:center;pointer-events:none;transition:opacity .5s;text-shadow:0 1px 6px #1a1236}
 #hint svg{display:block;margin:0 auto 4px}
-</style></head><body>
-<div id="stage" tabindex="0" role="slider" aria-label="도토의 큰 나무 돌려 보기" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><canvas id="c" width="970" height="1212"></canvas><div id="hint"><svg width="64" height="24" viewBox="0 0 64 24" fill="none" stroke="#f4ecff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 12l8 8M52 4l8 8-8 8M4 12h56"/></svg><span id="msg">불러오는 중</span></div></div>
-<script>
+#box{position:relative;width:min(128vw,80vh);width:min(128vw,80dvh);aspect-ratio:970/1212;background:url(bg/000.webp) center/100% 100%}
+#box.on{background:linear-gradient(#1f1f40,#3d3060)}#box canvas{position:absolute;inset:0;width:100%;height:100%}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 60% at 50% 49%,rgba(40,32,72,0) 70%,rgba(40,32,72,.45) 90%,rgba(40,32,72,.93) 112%)}
+</style>
+<script>/* 3D(WebGL2)가 안 되는 브라우저는 예전 사진 60장 방식으로 */try{if(!document.createElement('canvas').getContext('webgl2'))location.replace('photo.html'+location.search)}catch(e){location.replace('photo.html')}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body>
+<div id="stage" tabindex="0" role="slider" aria-label="도토의 큰 나무 돌려 보기" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><div id="box"><canvas id="g"></canvas><canvas id="c" width="970" height="1212"></canvas><div id="vig"></div></div><div id="hint"><svg width="64" height="24" viewBox="0 0 64 24" fill="none" stroke="#f4ecff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 12l8 8M52 4l8 8-8 8M4 12h56"/></svg><span id="msg">불러오는 중</span></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 {
 const ZONE='oak', CFG={"T":[14.0,-16.600000381469727,3.9000000953674316],"SC":15.5,"start":5,"dig":[[15.02,-21.23,10.0],[18.0,-15.31,44.0]]},
 ENT={"doto":{"w":96,"h":103,"ox":48.0,"oy":53.0,"cols":24,"dirs":24,"fix":false,"zc":0.5,"sh":1.12,"m":0.42,"cyc":0.7226},"gray":{"w":97,"h":118,"ox":48.0,"oy":67.0,"cols":24,"dirs":24,"fix":false,"zc":0.5,"sh":1.2,"m":0.42,"cyc":0.5806}},
@@ -80,10 +88,29 @@ const FX={
       for(const n of['cloud','cloud2']){const c=Q[n],[x,y,g]=proj(c.x,c.y,c.z+.8);if(c.k>=3&&!hid(x,y,g,.5))for(let k=0;k<4;k++){const v=(t*.9+k*.27)%1,m=Math.floor(t*.9+k*.27),a=TAU*rnd(k*5+m),X=x+K*.95*Math.cos(a),Y=y+K*.62*Math.sin(a),r=K*.16*Math.sin(Math.PI*v)*c.a,q=r*.22;poly([[X,Y-r],[X+q,Y-q],[X+r,Y],[X+q,Y+q],[X,Y+r],[X-q,Y+q],[X-r,Y],[X-q,Y-q]],'#fff6c8')}
         // 부르르 턴 물방울이 눈이 되어 내림
         const T=(t+(n==='cloud2'?18:0))%36;if(T>27.1&&T<34){const s=PATH.ents.cloud.rows[140];for(let i=0;i<70;i++){const v=(T-27.1-2.2*rnd(i))/4;if(v<=0||v>=1)continue;const[X,Y]=proj(s[0]+2*(rnd(i+80)-.5)*(1+2.2*v)+.3*Math.sin(T*2+i),s[1]+2*(rnd(i+160)-.5)*(1+2.2*v),s[2]+.5-8*v*v-1.5*v),z=v<.14;ctx.globalAlpha=Math.min(1,(1-v)*4);ctx.fillStyle=z?'#96d6f6':'#faf8ff';ctx.beginPath();ctx.arc(X,Y,K*(.035+.035*rnd(i)),0,7);ctx.fill()}ctx.globalAlpha=1}}}}}[ZONE];
+
+// ── 진짜 3D 바탕 (블렌더에서 빛을 구워 둔 모형 하나) + 짙은 외곽선. 움직이는 것들은 아래 2D 판(c)에 지금처럼 그림
+const G3=(()=>{const box=$('box'),R=new THREE.WebGLRenderer({canvas:$('g'),antialias:false,alpha:true,powerPreference:'high-performance'});R.outputColorSpace=THREE.SRGBColorSpace;R.setClearColor(0,0);
+ const S=new THREE.Scene(),cam=new THREE.OrthographicCamera(-SC/2,SC/2,H/K/2,-H/K/2,.1,400),V=(x,y,z)=>new THREE.Vector3(x,z,-y),TG=V(TX,TY,TZ);
+ const fit=()=>{const r=box.getBoundingClientRect();R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(r.width,r.height,false)};fit();addEventListener('resize',fit);
+ const RT=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}),QS=new THREE.Scene(),QC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const QM=new THREE.ShaderMaterial({uniforms:{tC:{value:RT.texture},tD:{value:RT.depthTexture},px:{value:new THREE.Vector2(1,1)},span:{value:400}},transparent:true,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px;uniform float span;varying vec2 vU;float z(vec2 o){return texture2D(tD,vU+o*px).x*span;}
+  void main(){vec4 c=texture2D(tC,vU);float z0=texture2D(tD,vU).x*span,e=0.;vec2 O[8];O[0]=vec2(1,0);O[1]=vec2(-1,0);O[2]=vec2(0,1);O[3]=vec2(0,-1);O[4]=vec2(1,1);O[5]=vec2(-1,1);O[6]=vec2(1,-1);O[7]=vec2(-1,-1);
+  for(int i=0;i<8;i++){e=max(e,smoothstep(.06,.35,z0-z(O[i]))*(i<4?1.:.6));}vec3 ink=vec3(.12,.07,.12);vec3 col=c.a>0.?c.rgb/max(c.a,1e-3):ink;gl_FragColor=vec4(mix(col,ink,e*.92),max(c.a,e));
+  #include <colorspace_fragment>
+  }`});QS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),QM));
+ const G={ready:false,render(p){const a=(-54+6*p)*Math.PI/180;cam.position.copy(V(TX+90*CE*Math.cos(a),TY+90*CE*Math.sin(a),TZ+90*SE));cam.lookAt(TG);
+   const sz=R.getDrawingBufferSize(new THREE.Vector2());if(RT.width!==sz.x||RT.height!==sz.y){RT.setSize(sz.x,sz.y);QM.uniforms.px.value.set(1/sz.x,1/sz.y)}QM.uniforms.span.value=cam.far-cam.near;
+   R.setRenderTarget(RT);R.clear();R.render(S,cam);R.setRenderTarget(null);R.clear();R.render(QS,QC)}};
+ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('zone.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){const t=o.material.emissiveMap||o.material.map;if(t)t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());o.material=new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide})}});S.add(g.scene);G.render(pos);G.ready=true;box.classList.add('on');window.READY=true},undefined,()=>location.replace('photo.html'+location.search));
+ return G})();
 function draw(t){
+  if(!G3.ready)return;
   const i=near(pos); if(i<0)return;
-  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);DD=depth(i);stage.setAttribute('aria-valuenow',i*6)}
-  ctx.drawImage(bg[i],0,0,W,H);
+  az=(-54+6*pos)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);if(i!==shown){shown=i;DD=depth(i);stage.setAttribute('aria-valuenow',i*6)}
+  ctx.clearRect(0,0,W,H);G3.render(pos);
   const t2=t+CFG.start, Q={};for(const n in WHO)Q[n]=where(n,t2);
   FX.back(t2,Q);
   for(const n of Object.keys(WHO).sort((a,b)=>(Q[a].x-Q[b].x)*ca+(Q[a].y-Q[b].y)*sa))resident(n,Q[n],i);
@@ -91,7 +118,7 @@ function draw(t){
   ctx.fillStyle='rgba(244,240,252,.88)';
   for(const[a,b,c,s]of flakes){const x=(a*W+14*Math.sin(t*1.3+c*9)+W)%W,y=calm?b*H:(b*H+t*(46+58*s))%H;ctx.beginPath();ctx.arc(x,y,1.2+2.3*s,0,7);ctx.fill()}
 }
-function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02)vel=0;if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('spin:ready','*')} if(run)raf=requestAnimationFrame(tick) }
+function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02){vel=0;if(touched)pos+=(Math.round(pos)-pos)*.12}if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('spin:ready','*')} if(run)raf=requestAnimationFrame(tick) }
 addEventListener('message',e=>{if(e.data==='spin:stop'){run=false;cancelAnimationFrame(raf)}else if(e.data==='spin:start'&&!run){run=true;raf=requestAnimationFrame(tick)}});
 const loadImg=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
 // 그림은 받아서 화면 밖에서 풀어 둠 (createImageBitmap) → 손가락 움직임이 안 막힘. 안 되는 브라우저는 예전 방식
@@ -104,7 +131,7 @@ const wait={};if(WK)WK.onmessage=e=>{const[i,z]=e.data,f=wait[i];delete wait[i];
 const depthFrom=i=>WK?new Promise(r=>{wait[i]=r;WK.postMessage([i,new URL(DP(i),location.href).href])}):Promise.resolve(null);
 // 거리 표 = 절반 크기 숫자 표 (각도마다 한 번만 만들고 다시 씀)
 const depth=i=>{if(!DZ[i]){dep.drawImage(dp[i],0,0,400,500);const d=dep.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];DZ[i]=z;dp[i]=1}return DZ[i]};
-const add=async i=>{const[a,z]=await Promise.all([load(BG(i)),depthFrom(i)]);if(a&&z){bg[i]=a;DZ[i]=z;dp[i]=1}else if(a){const q=await loadImg(DP(i));if(q){bg[i]=a;dp[i]=q}}got++};
+const add=async i=>{const z=await depthFrom(i);if(z){DZ[i]=z;dp[i]=1;bg[i]=1}else{const q=await loadImg(DP(i));if(q){dp[i]=q;bg[i]=1}}got++};
 const order=[0];for(const st of[8,4,2,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
 (async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(ENT).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}))})();
 const step=()=>N/(stage.clientWidth*1.15);

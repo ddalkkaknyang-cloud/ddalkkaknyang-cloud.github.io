@@ -7,9 +7,17 @@
 #stage:active{cursor:grabbing}canvas{display:block;width:min(128vw,80vh);width:min(128vw,80dvh);height:auto}
 #hint{position:absolute;left:0;right:0;bottom:20px;text-align:center;pointer-events:none;transition:opacity .5s;text-shadow:0 1px 6px #1a1236}
 #hint svg{display:block;margin:0 auto 4px}
-</style></head><body>
-<div id="stage" tabindex="0" role="slider" aria-label="바닷가 등대 돌려 보기" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><canvas id="c" width="970" height="1212"></canvas><div id="hint"><svg width="64" height="24" viewBox="0 0 64 24" fill="none" stroke="#f4ecff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 12l8 8M52 4l8 8-8 8M4 12h56"/></svg><span id="msg">불러오는 중</span></div></div>
-<script>
+#box{position:relative;width:min(128vw,80vh);width:min(128vw,80dvh);aspect-ratio:970/1212;background:url(bg/000.webp) center/100% 100%}
+#box.on{background:linear-gradient(#1f1f40,#3d3060)}#box canvas{position:absolute;inset:0;width:100%;height:100%}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 60% at 50% 49%,rgba(40,32,72,0) 70%,rgba(40,32,72,.45) 90%,rgba(40,32,72,.93) 112%)}
+</style>
+<script>/* 3D(WebGL2)가 안 되는 브라우저는 예전 사진 60장 방식으로 */try{if(!document.createElement('canvas').getContext('webgl2'))location.replace('photo.html'+location.search)}catch(e){location.replace('photo.html')}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body>
+<div id="stage" tabindex="0" role="slider" aria-label="바닷가 등대 돌려 보기" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><div id="box"><canvas id="g"></canvas><canvas id="c" width="970" height="1212"></canvas><div id="vig"></div></div><div id="hint"><svg width="64" height="24" viewBox="0 0 64 24" fill="none" stroke="#f4ecff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 12l8 8M52 4l8 8-8 8M4 12h56"/></svg><span id="msg">불러오는 중</span></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 {
 const ZONE='coast', CFG={"T":[81.0,-18.799999237060547,4.900000095367432],"SC":22.0,"start":4,"waves":[[70.5,-31.3,0.37],[86.6,-29.1,0.07],[71.4,-39.7,1.0],[81.0,-28.7,0.15],[87.9,-22.6,0.52],[92.6,-27.9,0.06],[93.4,-30.0,0.3],[80.8,-26.6,0.88],[91.4,-21.1,0.39],[101.2,-22.3,0.1],[66.0,-40.1,0.97],[79.2,-29.1,0.3],[82.3,-35.6,0.35],[85.7,-30.2,0.9],[90.0,-20.9,0.86],[103.6,-27.9,0.16],[91.4,-40.3,0.83],[85.2,-38.3,0.06],[63.9,-24.4,0.41],[66.6,-38.1,0.77],[98.4,-44.8,0.61],[62.0,-26.6,0.33],[73.6,-43.9,0.6],[61.4,-40.7,0.41],[86.9,-41.8,0.04],[102.2,-21.8,0.38],[80.3,-32.0,0.64],[86.2,-30.9,0.62],[79.0,-26.6,0.24],[82.9,-31.2,0.01],[78.3,-30.3,0.02],[87.1,-28.9,0.06],[87.6,-33.4,0.68],[75.5,-26.9,0.74],[61.0,-44.4,0.68],[102.4,-39.2,0.46],[86.1,-37.4,0.36],[73.8,-36.0,0.6],[73.2,-35.8,0.77],[61.2,-30.6,0.74],[73.6,-40.0,0.8],[70.5,-40.9,0.44],[90.7,-43.3,0.32],[67.4,-36.9,0.65],[69.9,-42.7,0.53],[68.4,-24.2,0.84],[68.1,-38.5,0.81],[88.2,-24.2,0.35],[65.7,-38.1,0.79],[71.9,-36.6,0.42],[78.5,-34.9,0.92],[66.9,-45.9,0.94],[100.8,-40.0,0.75],[96.8,-28.1,0.52],[72.7,-36.8,0.23],[63.0,-30.1,0.29],[95.6,-44.8,0.9],[90.5,-21.1,0.9],[99.6,-30.4,0.01],[92.8,-41.4,0.3],[89.2,-31.8,0.41],[101.3,-29.5,0.34],[81.0,-24.9,0.35],[68.7,-31.6,0.82],[67.5,-24.6,0.92],[95.5,-23.8,0.01],[87.7,-22.7,0.05],[71.9,-38.7,0.53],[78.6,-33.2,0.78],[60.1,-44.5,0.13],[65.5,-44.2,0.97],[97.6,-43.7,0.5],[73.9,-37.5,0.35],[88.5,-30.2,0.36],[68.4,-37.1,0.12],[84.4,-26.7,0.38],[63.5,-41.2,0.37],[86.6,-24.9,0.38],[95.3,-29.2,0.43],[76.4,-32.6,0.7],[78.5,-27.3,0.46],[70.8,-31.5,0.7],[63.1,-34.5,0.43],[98.7,-20.7,0.37],[99.5,-24.6,0.26],[80.4,-42.7,0.81],[89.1,-22.0,0.79],[89.4,-26.2,0.56],[64.5,-30.1,0.0],[66.3,-25.1,0.04],[64.0,-43.3,0.88],[67.9,-45.4,0.84],[89.6,-23.4,0.95],[85.5,-24.4,0.04],[91.5,-43.1,0.75],[101.1,-44.3,0.32],[84.8,-23.6,0.24],[67.9,-39.3,0.62],[76.2,-35.3,0.35],[78.4,-43.8,0.5],[102.8,-34.9,0.75],[67.1,-27.3,0.76],[89.6,-32.0,0.48],[88.3,-21.8,0.15],[64.2,-25.8,0.92],[82.8,-34.0,0.72],[68.2,-38.8,0.2],[85.8,-37.5,0.23],[90.4,-20.3,0.3],[91.0,-34.8,0.85],[85.7,-38.8,0.22],[61.0,-33.1,0.38],[67.6,-36.3,0.32],[94.1,-42.1,0.99],[81.1,-29.8,0.47],[96.7,-23.8,0.56],[81.2,-26.5,0.86],[77.6,-26.2,0.96],[80.6,-39.8,0.23],[91.6,-27.8,0.96],[97.6,-39.5,0.19],[71.4,-40.9,0.7],[97.8,-21.7,0.26],[78.6,-26.3,0.09],[72.8,-36.4,0.58],[89.7,-45.8,0.33],[79.2,-32.9,0.21],[77.2,-31.3,0.12],[72.1,-28.0,0.11],[99.0,-21.5,0.1],[94.0,-25.6,0.3],[89.7,-28.3,0.81],[71.7,-25.6,0.96],[89.6,-31.5,0.11],[81.7,-36.5,0.72],[89.9,-30.7,0.18],[88.4,-29.0,0.18],[99.2,-28.3,0.12],[101.0,-42.2,0.33],[91.7,-29.9,0.55],[88.5,-33.6,0.31],[67.8,-44.1,0.72],[71.7,-35.6,0.87],[61.9,-32.4,0.25],[74.6,-35.1,0.54],[97.3,-43.0,0.27],[64.4,-43.0,0.78],[92.0,-41.0,0.19],[78.3,-25.9,0.82],[92.9,-30.0,0.15]]},
 ENT={"boat":{"w":204,"h":194,"ox":102.0,"oy":107.0,"cols":9,"dirs":36,"fix":false,"zc":0.8,"sh":0,"m":1.6,"cyc":0},"gull":{"w":143,"h":150,"ox":71.5,"oy":70.5,"cols":24,"dirs":24,"fix":false,"zc":0.8,"sh":0,"m":0.9,"cyc":0}},
@@ -83,10 +91,29 @@ const FX={
       for(const n of['cloud','cloud2']){const c=Q[n],[x,y,g]=proj(c.x,c.y,c.z+.8);if(c.k>=3&&!hid(x,y,g,.5))for(let k=0;k<4;k++){const v=(t*.9+k*.27)%1,m=Math.floor(t*.9+k*.27),a=TAU*rnd(k*5+m),X=x+K*.95*Math.cos(a),Y=y+K*.62*Math.sin(a),r=K*.16*Math.sin(Math.PI*v)*c.a,q=r*.22;poly([[X,Y-r],[X+q,Y-q],[X+r,Y],[X+q,Y+q],[X,Y+r],[X-q,Y+q],[X-r,Y],[X-q,Y-q]],'#fff6c8')}
         // 부르르 턴 물방울이 눈이 되어 내림
         const T=(t+(n==='cloud2'?18:0))%36;if(T>27.1&&T<34){const s=PATH.ents.cloud.rows[140];for(let i=0;i<70;i++){const v=(T-27.1-2.2*rnd(i))/4;if(v<=0||v>=1)continue;const[X,Y]=proj(s[0]+2*(rnd(i+80)-.5)*(1+2.2*v)+.3*Math.sin(T*2+i),s[1]+2*(rnd(i+160)-.5)*(1+2.2*v),s[2]+.5-8*v*v-1.5*v),z=v<.14;ctx.globalAlpha=Math.min(1,(1-v)*4);ctx.fillStyle=z?'#96d6f6':'#faf8ff';ctx.beginPath();ctx.arc(X,Y,K*(.035+.035*rnd(i)),0,7);ctx.fill()}ctx.globalAlpha=1}}}}}[ZONE];
+
+// ── 진짜 3D 바탕 (블렌더에서 빛을 구워 둔 모형 하나) + 짙은 외곽선. 움직이는 것들은 아래 2D 판(c)에 지금처럼 그림
+const G3=(()=>{const box=$('box'),R=new THREE.WebGLRenderer({canvas:$('g'),antialias:false,alpha:true,powerPreference:'high-performance'});R.outputColorSpace=THREE.SRGBColorSpace;R.setClearColor(0,0);
+ const S=new THREE.Scene(),cam=new THREE.OrthographicCamera(-SC/2,SC/2,H/K/2,-H/K/2,.1,400),V=(x,y,z)=>new THREE.Vector3(x,z,-y),TG=V(TX,TY,TZ);
+ const fit=()=>{const r=box.getBoundingClientRect();R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(r.width,r.height,false)};fit();addEventListener('resize',fit);
+ const RT=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}),QS=new THREE.Scene(),QC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const QM=new THREE.ShaderMaterial({uniforms:{tC:{value:RT.texture},tD:{value:RT.depthTexture},px:{value:new THREE.Vector2(1,1)},span:{value:400}},transparent:true,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px;uniform float span;varying vec2 vU;float z(vec2 o){return texture2D(tD,vU+o*px).x*span;}
+  void main(){vec4 c=texture2D(tC,vU);float z0=texture2D(tD,vU).x*span,e=0.;vec2 O[8];O[0]=vec2(1,0);O[1]=vec2(-1,0);O[2]=vec2(0,1);O[3]=vec2(0,-1);O[4]=vec2(1,1);O[5]=vec2(-1,1);O[6]=vec2(1,-1);O[7]=vec2(-1,-1);
+  for(int i=0;i<8;i++){e=max(e,smoothstep(.06,.35,z0-z(O[i]))*(i<4?1.:.6));}vec3 ink=vec3(.12,.07,.12);vec3 col=c.a>0.?c.rgb/max(c.a,1e-3):ink;gl_FragColor=vec4(mix(col,ink,e*.92),max(c.a,e));
+  #include <colorspace_fragment>
+  }`});QS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),QM));
+ const G={ready:false,render(p){const a=(-54+6*p)*Math.PI/180;cam.position.copy(V(TX+90*CE*Math.cos(a),TY+90*CE*Math.sin(a),TZ+90*SE));cam.lookAt(TG);
+   const sz=R.getDrawingBufferSize(new THREE.Vector2());if(RT.width!==sz.x||RT.height!==sz.y){RT.setSize(sz.x,sz.y);QM.uniforms.px.value.set(1/sz.x,1/sz.y)}QM.uniforms.span.value=cam.far-cam.near;
+   R.setRenderTarget(RT);R.clear();R.render(S,cam);R.setRenderTarget(null);R.clear();R.render(QS,QC)}};
+ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('zone.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){const t=o.material.emissiveMap||o.material.map;if(t)t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());o.material=new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide})}});S.add(g.scene);G.render(pos);G.ready=true;box.classList.add('on');window.READY=true},undefined,()=>location.replace('photo.html'+location.search));
+ return G})();
 function draw(t){
+  if(!G3.ready)return;
   const i=near(pos); if(i<0)return;
-  if(i!==shown){shown=i;az=(-54+6*i)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);DD=depth(i);stage.setAttribute('aria-valuenow',i*6)}
-  ctx.drawImage(bg[i],0,0,W,H);
+  az=(-54+6*pos)*Math.PI/180;ca=Math.cos(az);sa=Math.sin(az);if(i!==shown){shown=i;DD=depth(i);stage.setAttribute('aria-valuenow',i*6)}
+  ctx.clearRect(0,0,W,H);G3.render(pos);
   const t2=t+CFG.start, Q={};for(const n in WHO)Q[n]=where(n,t2);
   FX.back(t2,Q);
   for(const n of Object.keys(WHO).sort((a,b)=>(Q[a].x-Q[b].x)*ca+(Q[a].y-Q[b].y)*sa))resident(n,Q[n],i);
@@ -94,7 +121,7 @@ function draw(t){
   ctx.fillStyle='rgba(244,240,252,.88)';
   for(const[a,b,c,s]of flakes){const x=(a*W+14*Math.sin(t*1.3+c*9)+W)%W,y=calm?b*H:(b*H+t*(46+58*s))%H;ctx.beginPath();ctx.arc(x,y,1.2+2.3*s,0,7);ctx.fill()}
 }
-function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02)vel=0;if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('spin:ready','*')} if(run)raf=requestAnimationFrame(tick) }
+function tick(ms){ if(down===null){pos+=vel;vel*=.91;if(Math.abs(vel)<.02){vel=0;if(touched)pos+=(Math.round(pos)-pos)*.12}if(!touched&&!calm&&got>=N)pos=-1.3+1.3*Math.cos(ms/1100)} draw(ms/1000); if(!ready&&shown>=0){ready=true;parent.postMessage('spin:ready','*')} if(run)raf=requestAnimationFrame(tick) }
 addEventListener('message',e=>{if(e.data==='spin:stop'){run=false;cancelAnimationFrame(raf)}else if(e.data==='spin:start'&&!run){run=true;raf=requestAnimationFrame(tick)}});
 const loadImg=src=>new Promise(r=>{const q=new Image;q.onload=()=>(q.decode?q.decode().catch(()=>{}):Promise.resolve()).then(()=>r(q));q.onerror=()=>r(null);q.src=src});
 // 그림은 받아서 화면 밖에서 풀어 둠 (createImageBitmap) → 손가락 움직임이 안 막힘. 안 되는 브라우저는 예전 방식
@@ -107,7 +134,7 @@ const wait={};if(WK)WK.onmessage=e=>{const[i,z]=e.data,f=wait[i];delete wait[i];
 const depthFrom=i=>WK?new Promise(r=>{wait[i]=r;WK.postMessage([i,new URL(DP(i),location.href).href])}):Promise.resolve(null);
 // 거리 표 = 절반 크기 숫자 표 (각도마다 한 번만 만들고 다시 씀)
 const depth=i=>{if(!DZ[i]){dep.drawImage(dp[i],0,0,400,500);const d=dep.getImageData(0,0,400,500).data,z=new Uint8Array(200000);for(let k=0;k<200000;k++)z[k]=d[k*4];DZ[i]=z;dp[i]=1}return DZ[i]};
-const add=async i=>{const[a,z]=await Promise.all([load(BG(i)),depthFrom(i)]);if(a&&z){bg[i]=a;DZ[i]=z;dp[i]=1}else if(a){const q=await loadImg(DP(i));if(q){bg[i]=a;dp[i]=q}}got++};
+const add=async i=>{const z=await depthFrom(i);if(z){DZ[i]=z;dp[i]=1;bg[i]=1}else{const q=await loadImg(DP(i));if(q){dp[i]=q;bg[i]=1}}got++};
 const order=[0];for(const st of[8,4,2,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
 (async()=>{await add(0);raf=requestAnimationFrame(tick);await Promise.all(Object.keys(ENT).map(async n=>{sheet[n]=await load(SHEET(n))}));msg.textContent='옆으로 밀어 보세요';const rest=order.slice(1);await Promise.all([0,1,2,3].map(async()=>{while(rest.length)await add(rest.shift())}))})();
 const step=()=>N/(stage.clientWidth*1.15);
