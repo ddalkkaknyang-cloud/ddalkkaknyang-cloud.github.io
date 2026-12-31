@@ -89,6 +89,9 @@ body.v-town #town, body.v-alley #alley, body.v-dist #dist { display: flex; }
 .chzzk { background: #00c73c; color: #fff; } .yt { background: #e62117; color: #fff; } .ghost { background: #eadfcc; color: #3a2a2a; }
 #veil { position: fixed; inset: 0; background: #0006; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 4; }
 #veil.open { opacity: 1; pointer-events: auto; }
+#bang { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 3; display: none; background: #282048; }
+body.v-bang #bang { display: block; }
+.in2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .in { background: #ffc35e; color: #3a2a2a; }
 </style>
 <meta name="town3d" content="village/town3d/town.glb">
 <script type="importmap">{"imports":{"three":"./village/golmok/lib/three.module.min.js","gltfloader":"./village/golmok/lib/GLTFLoader.js","meshopt":"./village/golmok/lib/meshopt_decoder.module.js"}}</script>
@@ -125,6 +128,8 @@ body.t3d #town { overflow: hidden; touch-action: none; cursor: grab; }
     <a id="dist-story" class="btn yt" target="_blank" rel="noopener"></a>
   </div></section>
 </main>
+<!-- 3단계: 연구소 안 (방·연구실) -->
+<iframe id="bang" title="연구소 안 둘러보기"></iframe>
 <div id="hint"></div>
 <nav class="legal"><a href="#about-doc">딸깍냥이 소개</a> · <a href="privacy/">개인정보처리방침 · Privacy</a></nav>
 </div>
@@ -223,6 +228,7 @@ function clickLab() {
     <h2>안녕하세요, 딸깍냥이예요</h2>
     <p>자칭 천재 연구원 고양이예요. 밤 11시부터 아침 6시까지 유튜브에서 오늘 있었던 소소한 이야기와 잠들기 전 짧은 동화를 들려드리고, 낮에는 치지직에서 게임을 연구해요.</p>
     <p style="font-size:12px;opacity:.75">딸깍냥이는 AI 로 움직이는 캐릭터 방송이에요. <a href="#about-doc" onclick="closeSheet()">소개 더 보기</a> · <a href="privacy/">개인정보처리방침</a></p>
+    <div class="in2"><button class="btn in" onclick="location.hash='room'">냥이 방 들어가기</button><button class="btn in" onclick="location.hash='lab'">연구실 들어가기</button></div>
     <a class="btn yt" href="${LINK.youtube}" target="_blank" rel="noopener">유튜브 · 심야 라디오</a>
     <a class="btn chzzk" href="${LINK.chzzk}" target="_blank" rel="noopener">치지직 · 게임 방송</a>`), 350);
 }
@@ -251,6 +257,8 @@ function clickPeek(pl) {
 }
 
 // ── 화면 바꾸기 (주소 # 로 → 폰 뒤로 가기도 됨) ──
+const bang = $("bang"), BANGS = "room,lab".split(",");   // 연구소 안 방 이름 (village/bang/data.js 의 ROOMS)
+addEventListener("message", e => { if (e.source === bang.contentWindow && e.data === "bang:back") location.hash = "골목"; });
 const dv = $("dv"), spin = $("spin");
 function tell(m) { if (spin.contentWindow) { spin.contentWindow.postMessage("golmok:" + m, "*"); spin.contentWindow.postMessage("spin:" + m, "*"); } }
 function stopAll() { dv.pause(); tell("stop"); }
@@ -270,7 +278,12 @@ $("back").onclick = () => { location.hash = ""; };
 
 function show() {
   closeSheet(); stopAll();
-  const d = DISTRICTS.find(x => x.id === decodeURIComponent(location.hash.slice(1)));
+  const here = decodeURIComponent(location.hash.slice(1));
+  if (BANGS.includes(here)) { document.body.classList.remove("v-town", "v-alley", "v-dist"); document.body.classList.add("v-bang");
+    if (!bang.getAttribute("src")) bang.src = `village/bang/index.html?rooms=${BANGS.join(",")}&at=${here}`; else { bang.contentWindow.postMessage("bang:start", "*"); bang.contentWindow.postMessage("bang:go:" + here, "*"); }
+    return; }
+  document.body.classList.remove("v-bang"); if (bang.getAttribute("src")) bang.contentWindow.postMessage("bang:stop", "*");
+  const d = DISTRICTS.find(x => x.id === here);
   const story = $("dist-story"); story.classList.remove("has");
   if (!d) {
     document.body.classList.remove("v-alley","v-dist"); document.body.classList.add("v-town");
